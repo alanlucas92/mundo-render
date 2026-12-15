@@ -1,0 +1,25 @@
+# Motor de render do Mundo Hipotético
+# Rode dentro desta pasta:  docker compose up -d --build
+services:
+  mundo-render:
+    build: .
+    container_name: mundo-render
+    restart: unless-stopped
+    environment:
+      - MH_TOKEN=${MH_TOKEN}          # senha da API (definida no arquivo .env)
+      - MH_PROCESSOS=2                # cenas renderizadas em paralelo (2 = não pesa no n8n)
+    volumes:
+      - ./dados:/dados                # vídeos gerados ficam em /docker/mundo-render/dados/jobs
+    ports:
+      - "127.0.0.1:8090:8090"         # só para testes no terminal da VPS (curl)
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"                 # limita a CPU para o n8n e a Evolution não sofrerem
+    networks:
+      - rede_n8n                      # mesma rede do n8n -> no n8n use http://mundo-render:8090
+
+networks:
+  rede_n8n:
+    external: true
+    name: ${REDE_N8N}                 # nome da rede do n8n (definido no arquivo .env)

@@ -1,0 +1,593 @@
+{
+ "id": "MH-001",
+ "parte": 1,
+ "total": 3,
+ "idioma": "pt",
+ "humor": "suspense",
+ "capa": {
+  "frase": "VOCÊ SALTOU NO TEMPO",
+  "amarelo": [
+   "TEMPO"
+  ],
+  "cena": 6
+ },
+ "elenco": {
+  "heroi": {
+   "seed": 11,
+   "feminino": false,
+   "idade": "adulto",
+   "roupa": "camiseta",
+   "cor_roupa": "#2E3442",
+   "parte_baixo": "bermuda",
+   "cabelo": "tigela",
+   "cor_cabelo": "#1E1612",
+   "pele": "#D49A6A",
+   "barba": "",
+   "acessorios": []
+  },
+  "navegador": {
+   "seed": 4,
+   "feminino": false,
+   "idade": "adulto",
+   "roupa": "colete",
+   "cor_roupa": "#7B241C",
+   "cor_roupa2": "#F5EEDC",
+   "parte_baixo": "calca",
+   "cor_calca": "#4E342E",
+   "sapato": "bota",
+   "barba": "barba",
+   "cabelo": "longo",
+   "cor_cabelo": "#3B2A1E",
+   "acessorios": [
+    "chapeu"
+   ]
+  }
+ },
+ "cenas": [
+  {
+   "cenario": "quarto",
+   "camera": "zoom_in",
+   "falas": [
+    {
+     "texto": "E se, amanhã de manhã, você descobrisse que pode viajar no tempo?",
+     "amarelo": [
+      "TEMPO?"
+     ]
+    },
+    {
+     "texto": "Não em sonho. De verdade.",
+     "amarelo": [
+      "VERDADE."
+     ]
+    },
+    {
+     "texto": "Tudo começa com um relógio que, do nada, para de funcionar.",
+     "vermelho": [
+      "PARA"
+     ]
+    },
+    {
+     "texto": "Os ponteiros congelam às três e trinta e três da manhã.",
+     "legenda": "Os ponteiros congelam às 3:33 da manhã.",
+     "vermelho": [
+      "3:33"
+     ]
+    }
+   ],
+   "atores": [
+    {
+     "quem": "heroi",
+     "x": 540,
+     "expr": [
+      "pensando",
+      "convencido",
+      "surpreso",
+      "assustado"
+     ],
+     "bracos": [
+      [
+       "baixo",
+       "queixo"
+      ],
+      [
+       "cintura",
+       "cintura"
+      ],
+      [
+       "baixo",
+       "apontar"
+      ],
+      [
+       "boca",
+       "baixo"
+      ]
+     ],
+     "olhar": [
+      [
+       0.8,
+       -0.7
+      ],
+      [
+       0,
+       0
+      ],
+      [
+       0.9,
+       -0.8
+      ]
+     ],
+     "entrada": "esquerda"
+    }
+   ],
+   "sfx": [
+    {
+     "nome": "tique",
+     "na_fala": 0
+    },
+    {
+     "nome": "tique",
+     "na_fala": 0,
+     "atraso": 0.5
+    },
+    {
+     "nome": "tique",
+     "na_fala": 0,
+     "atraso": 1.0
+    },
+    {
+     "nome": "glitch",
+     "na_fala": 2,
+     "atraso": 1.2
+    }
+   ]
+  },
+  {
+   "cenario": "quarto",
+   "opcoes": {
+    "noite": true
+   },
+   "camera": "zoom_rapido",
+   "falas": [
+    {
+     "texto": "Você encosta nele...",
+     "amarelo": [
+      "ENCOSTA"
+     ]
+    },
+    {
+     "texto": "e sente o corpo inteiro formigar.",
+     "vermelho": [
+      "FORMIGAR."
+     ]
+    }
+   ],
+   "atores": [
+    {
+     "quem": "heroi",
+     "x": 540,
+     "y": 2950,
+     "escala": 2.5,
+     "expr": [
+      "preocupado",
+      "olhos_fechados"
+     ],
+     "anim": "respirar"
+    }
+   ],
+   "objetos": [
+    {
+     "nome": "brilhos",
+     "x": 540,
+     "y": 900,
+     "s": 2.2,
+     "aparece_na_fala": 1,
+     "frente": true
+    }
+   ],
+   "sfx": [
+    {
+     "nome": "batida_coracao",
+     "na_fala": 0
+    },
+    {
+     "nome": "riser",
+     "na_fala": 1
+    }
+   ]
+  },
+  {
+   "cenario": "portal",
+   "camera": "tremer",
+   "falas": [
+    {
+     "texto": "Puf!",
+     "vermelho": [
+      "PUF!"
+     ]
+    }
+   ],
+   "atores": [
+    {
+     "quem": "heroi",
+     "x": 540,
+     "y": 1700,
+     "escala": 0.85,
+     "expr": "chocado",
+     "bracos": [
+      "choque",
+      "choque"
+     ],
+     "anim": "sugado"
+    }
+   ],
+   "sfx": [
+    "boom",
+    "brilho"
+   ]
+  },
+  {
+   "cenario": "praia",
+   "opcoes": {
+    "caravela": true
+   },
+   "transicao": "flash",
+   "camera": "zoom_in",
+   "falas": [
+    {
+     "texto": "Quando abre os olhos, o cheiro de mar invade o nariz.",
+     "amarelo": [
+      "MAR"
+     ]
+    },
+    {
+     "texto": "Areia nos pés, gaivotas no céu...",
+     "amarelo": [
+      "GAIVOTAS"
+     ]
+    },
+    {
+     "texto": "e no horizonte, três caravelas se aproximando.",
+     "amarelo": [
+      "CARAVELAS"
+     ]
+    },
+    {
+     "texto": "O sol é quente, o vento é forte, e tudo parece real demais.",
+     "amarelo": [
+      "REAL"
+     ]
+    }
+   ],
+   "atores": [
+    {
+     "quem": "heroi",
+     "x": 480,
+     "escala": 0.95,
+     "expr": [
+      "olhos_fechados",
+      "feliz",
+      "surpreso",
+      "preocupado"
+     ],
+     "bracos": [
+      [
+       "baixo",
+       "baixo"
+      ],
+      [
+       "fora",
+       "fora"
+      ],
+      [
+       "baixo",
+       "apontar"
+      ],
+      [
+       "dar_de_ombros",
+       "dar_de_ombros"
+      ]
+     ],
+     "olhar": [
+      [
+       0,
+       0
+      ],
+      [
+       0,
+       -1
+      ],
+      [
+       1,
+       -0.5
+      ]
+     ]
+    }
+   ],
+   "sfx": [
+    {
+     "nome": "ondas",
+     "na_fala": 0,
+     "volume": 0.8
+    },
+    {
+     "nome": "ondas",
+     "na_fala": 2,
+     "volume": 0.7
+    }
+   ]
+  },
+  {
+   "cenario": "praia",
+   "opcoes": {
+    "caravela": true
+   },
+   "camera": "zoom_rapido",
+   "titulo": {
+    "texto": "ANO 1500",
+    "y": 420,
+    "aparece_na_fala": 0
+   },
+   "falas": [
+    {
+     "texto": "Você está no Brasil... no ano de mil e quinhentos.",
+     "legenda": "Você está no Brasil... no ano de 1500.",
+     "amarelo": [
+      "BRASIL..."
+     ],
+     "vermelho": [
+      "1500."
+     ]
+    }
+   ],
+   "atores": [
+    {
+     "quem": "heroi",
+     "x": 540,
+     "escala": 1.0,
+     "expr": "chocado",
+     "bracos": [
+      "cabeca",
+      "cabeca"
+     ]
+    }
+   ],
+   "sfx": [
+    "tensao"
+   ]
+  },
+  {
+   "cenario": "praia",
+   "opcoes": {
+    "caravela": true
+   },
+   "camera": "zoom_in",
+   "falas": [
+    {
+     "texto": "Um homem barbudo desce do barco e aponta direto pra você.",
+     "vermelho": [
+      "APONTA"
+     ]
+    },
+    {
+     "texto": "Ele grita alguma coisa que você não entende.",
+     "amarelo": [
+      "GRITA"
+     ]
+    }
+   ],
+   "atores": [
+    {
+     "quem": "heroi",
+     "x": 300,
+     "escala": 0.9,
+     "expr": [
+      "surpreso",
+      "assustado"
+     ],
+     "bracos": [
+      [
+       "baixo",
+       "baixo"
+      ],
+      [
+       "boca",
+       "baixo"
+      ]
+     ],
+     "olhar": [
+      1,
+      0
+     ]
+    },
+    {
+     "quem": "navegador",
+     "x": 800,
+     "escala": 0.95,
+     "expr": [
+      "bravo",
+      "bravo"
+     ],
+     "bracos": [
+      [
+       "baixo",
+       "apontar"
+      ],
+      [
+       "cintura",
+       "alto"
+      ]
+     ],
+     "espelhar": true,
+     "fala": true,
+     "movimento": {
+      "de": 1300,
+      "ate": 800,
+      "dur": 2.0
+     }
+    }
+   ],
+   "objetos": [
+    {
+     "nome": "balao_fala",
+     "x": 760,
+     "y": 520,
+     "s": 1.0,
+     "aparece_na_fala": 1,
+     "opcoes": {
+      "fala": "&%$#@!"
+     }
+    }
+   ],
+   "sfx": [
+    {
+     "nome": "passos",
+     "na_fala": 0
+    },
+    {
+     "nome": "multidao",
+     "na_fala": 1,
+     "volume": 0.5
+    }
+   ]
+  },
+  {
+   "cenario": "holofote",
+   "camera": "zoom_in",
+   "falas": [
+    {
+     "texto": "E é nesse momento que você percebe uma coisa assustadora:",
+     "vermelho": [
+      "ASSUSTADORA:"
+     ]
+    },
+    {
+     "texto": "Sem celular, sem dinheiro, sem ninguém que conheça você.",
+     "vermelho": [
+      "SEM"
+     ]
+    },
+    {
+     "texto": "você não faz a menor ideia de como voltar pra casa.",
+     "vermelho": [
+      "VOLTAR"
+     ],
+     "amarelo": [
+      "CASA."
+     ]
+    }
+   ],
+   "atores": [
+    {
+     "quem": "heroi",
+     "x": 540,
+     "escala": 1.05,
+     "expr": [
+      "preocupado",
+      "triste",
+      "chocado"
+     ],
+     "bracos": [
+      [
+       "baixo",
+       "baixo"
+      ],
+      [
+       "ombro",
+       "ombro"
+      ],
+      [
+       "rosto",
+       "baixo"
+      ]
+     ],
+     "suor": [
+      true,
+      true,
+      true
+     ]
+    }
+   ],
+   "objetos": [
+    {
+     "nome": "interrogacao",
+     "x": 330,
+     "y": 640,
+     "s": 1.0,
+     "aparece_na_fala": 2
+    },
+    {
+     "nome": "interrogacao",
+     "x": 760,
+     "y": 560,
+     "s": 1.2,
+     "aparece_na_fala": 2
+    }
+   ],
+   "sfx": [
+    {
+     "nome": "batida_coracao",
+     "na_fala": 0
+    },
+    {
+     "nome": "batida_coracao",
+     "na_fala": 1
+    },
+    {
+     "nome": "impacto",
+     "na_fala": 2
+    }
+   ]
+  },
+  {
+   "cenario": "raios_cta",
+   "camera": "zoom_rapido",
+   "falas": [
+    {
+     "texto": "Segue o perfil e curte, porque na parte dois as coisas ficam muito piores.",
+     "legenda": "Segue o perfil e curte, porque na parte 2 as coisas ficam muito piores.",
+     "amarelo": [
+      "SEGUE",
+      "CURTE,"
+     ],
+     "vermelho": [
+      "PIORES."
+     ]
+    }
+   ],
+   "atores": [
+    {
+     "quem": "heroi",
+     "x": 540,
+     "escala": 1.0,
+     "expr": "feliz",
+     "bracos": [
+      "cintura",
+      "apontar"
+     ],
+     "entrada": "pop"
+    }
+   ],
+   "objetos": [
+    {
+     "nome": "coracao",
+     "x": 200,
+     "y": 560,
+     "s": 0.8,
+     "anim": "flutuar"
+    },
+    {
+     "nome": "seta",
+     "x": 860,
+     "y": 480,
+     "s": 0.8,
+     "opcoes": {
+      "angulo": -90
+     }
+    }
+   ],
+   "sfx": [
+    "pop"
+   ]
+  }
+ ]
+}

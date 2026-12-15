@@ -1,0 +1,8 @@
+skia-python==144.1
+numpy>=2.0
+scipy>=1.13
+soundfile>=0.12
+flask>=3.0
+gunicorn>=22
+faster-whisper>=1.1
+pillow>=10

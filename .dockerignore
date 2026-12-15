@@ -1,0 +1,4 @@
+dados/
+out/
+__pycache__/
+.env
