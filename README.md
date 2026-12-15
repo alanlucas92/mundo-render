@@ -17,32 +17,28 @@ catalogo.json     tudo o que a IA pode usar (gere de novo com: python gerar_cata
 exemplos/         roteiro de exemplo + narração de teste
 ```
 
-## Instalar na VPS (Hostinger)
-```bash
-# 1. envie a pasta para /docker/mundo-render (ex.: scp -r mundo-render root@SUA_VPS:/docker/)
-cd /docker/mundo-render
-cp .env.exemplo .env && nano .env          # troque o MH_TOKEN por uma senha longa
-export PATH=$PATH:/usr/bin
-docker compose up -d --build               # 1ª vez demora (baixa o Whisper)
-# o .env precisa ter MH_TOKEN e REDE_N8N (veja o passo a passo)
-curl http://127.0.0.1:8090/saude           # deve responder {"ok": true, ...}
-```
+## Instalar na VPS (Hostinger, sem terminal)
+1. hPanel → **VPS** → **Gerenciar** → **Docker Manager**.
+2. **Compose** → **Compose from URL** → cole `https://github.com/alanlucas92/mundo-render`.
+3. Nome do projeto: `mundo-render`. Em **Environment variables**, adicione `MH_TOKEN` = uma senha longa.
+4. **Deploy**. A primeira vez demora de 5 a 15 min (instala tudo e baixa o Whisper).
+5. Teste no navegador: `http://IP_DA_VPS:8090/saude` → `{"fila":0,"ok":true}`.
 
 ## Testar
 ```bash
 TOKEN=sua-senha
-curl -H "X-Token: $TOKEN" -F "roteiro=@exemplos/MH-001_parte1_pt.json" -F "audio=@exemplos/narracao_teste_pt.ogg" http://127.0.0.1:8090/render
+curl -H "X-Token: $TOKEN" -F "roteiro=@exemplos/MH-001_parte1_pt.json" -F "audio=@exemplos/narracao_teste_pt.ogg" http://IP_DA_VPS:8090/render
 # -> {"job": "abc123..."}
-curl -H "X-Token: $TOKEN" http://127.0.0.1:8090/status/abc123...
+curl -H "X-Token: $TOKEN" http://IP_DA_VPS:8090/status/abc123...
 # quando "status": "pronto", baixe pelos links (video.mp4, capa.png, legenda.srt, relatorio.json)
 ```
 
 ## Chamando do n8n (nó HTTP Request)
-1. **POST** `http://mundo-render:8090/render`
+1. **POST** `http://IP_DA_VPS:8090/render`
    - Header `X-Token`: sua senha (MH_TOKEN)
    - Body **Form-Data**: `roteiro` (texto do JSON) e `audio` (binário que veio do Telegram)
-2. **Wait** de 30 s e depois **GET** `http://mundo-render:8090/status/{{job}}` em loop até `status = pronto`.
-3. **GET** `http://mundo-render:8090/arquivo/{{job}}/video.mp4` e `/capa.png` (Response Format: File) → enviar no Telegram.
+2. **Wait** de 30 s e depois **GET** `http://IP_DA_VPS:8090/status/{{job}}` em loop até `status = pronto`.
+3. **GET** `http://IP_DA_VPS:8090/arquivo/{{job}}/video.mp4` e `/capa.png` (Response Format: File) → enviar no Telegram.
 
 ## Atualizar depois
 Substitua os arquivos na pasta e rode de novo `docker compose up -d --build`.

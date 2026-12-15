@@ -12,7 +12,9 @@ os.makedirs(PASTA, exist_ok=True)
 app = Flask(__name__); fila = queue.Queue(); JOBS = {}
 
 def _auth():
-    if TOKEN and request.headers.get("X-Token") != TOKEN: abort(401)
+    # sem senha configurada o motor recusa tudo (evita ficar aberto na internet)
+    if not TOKEN: abort(503, "Configure a variável MH_TOKEN")
+    if request.headers.get("X-Token") != TOKEN: abort(401)
 
 def trabalhador():
     while True:
