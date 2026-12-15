@@ -28,19 +28,25 @@ def _num_para_texto(palavras):
     return palavras  # números já vêm por extenso na narração; a legenda pode mostrar dígitos
 
 def alinhar(voz, falas, idioma="pt", modelo="small"):
-    """Retorna [(ini, fim)] para cada fala. Tenta Whisper (palavra a palavra); se não houver, usa as pausas."""
+    """Retorna ([(ini, fim)] por fala, método). Tenta Whisper (palavra a palavra); se falhar, usa as pausas."""
+    import traceback
     try:
         from faster_whisper import WhisperModel
         m = WhisperModel(modelo, device="cpu", compute_type="int8")
-        import soundfile as sf, tempfile
-        tmp = tempfile.mktemp(suffix=".wav"); sf.write(tmp, voz, SR)
-        segs, _ = m.transcribe(tmp, language=idioma, word_timestamps=True, vad_filter=True)
-        rec = [(w.word, w.start, w.end) for s in segs for w in s.words]
-        os.remove(tmp)
+        # o Whisper aceita o áudio direto como array float32 mono 16 kHz
+        from scipy.signal import resample_poly
+        audio16 = resample_poly(voz, 16000, SR).astype(np.float32)
+        segs, _ = m.transcribe(audio16, language=idioma, word_timestamps=True, vad_filter=False)
+        rec = []
+        for sg in segs:
+            for w in (getattr(sg, "words", None) or []):
+                if w.start is None or w.end is None: continue
+                rec.append((w.word, float(w.start), float(w.end)))
         if len(rec) < 3: raise RuntimeError("transcrição vazia")
         return _alinhar_palavras(rec, falas), "whisper"
     except Exception as e:
-        return _alinhar_pausas(voz, falas), f"pausas ({type(e).__name__})"
+        erro = traceback.format_exc().strip().splitlines()
+        return _alinhar_pausas(voz, falas), f"pausas ({type(e).__name__}: {e}) | {' / '.join(erro[-3:])[:400]}"
 
 def _alinhar_palavras(rec, falas):
     """casa as palavras do roteiro com as reconhecidas pelo Whisper"""
