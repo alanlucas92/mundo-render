@@ -11,6 +11,7 @@ from mh import bot
 
 PASTA = os.environ.get("MH_PASTA", "/dados/jobs"); TOKEN = os.environ.get("MH_TOKEN", "")
 os.makedirs(PASTA, exist_ok=True)
+VERSAO = "v4"
 app = Flask(__name__); fila = queue.Queue(); JOBS = {}
 
 def _auth():
@@ -79,7 +80,7 @@ def enfileirar(roteiro, caminho_audio, aviso=None):
     return job, fila.qsize()
 
 @app.get("/saude")
-def saude(): return jsonify(ok=True, fila=fila.qsize())
+def saude(): return jsonify(ok=True, fila=fila.qsize(), versao=VERSAO, bot=bool(bot.TOKEN), ia=bool(bot.OPENAI_KEY))
 
 threading.Thread(target=trabalhador, daemon=True).start()
 bot.iniciar(enfileirar)   # liga o bot do Telegram se MH_TELEGRAM_TOKEN estiver configurado
