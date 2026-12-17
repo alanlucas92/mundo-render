@@ -2,12 +2,16 @@
 services:
   mundo-render:
     build: .
-    image: mundo-render:v4          # mude este número a cada atualização: força a Hostinger a reconstruir com o código novo
+    image: mundo-render:v5          # mude este número a cada atualização: força a Hostinger a reconstruir com o código novo
     container_name: mundo-render
     restart: unless-stopped
     environment:
       - MH_TOKEN=${MH_TOKEN}          # senha da API (defina nas variáveis de ambiente do projeto)
       - MH_PROCESSOS=2                # cenas em paralelo (2 = não pesa no n8n)
+      - MH_TELEGRAM_TOKEN=${MH_TELEGRAM_TOKEN}   # token do bot do Telegram
+      - OPENAI_API_KEY=${OPENAI_API_KEY}         # chave da OpenAI (roteiros)
+      - MH_MODELO=${MH_MODELO:-gpt-4o}           # modelo da OpenAI (opcional)
+      - MH_CHAT_ID=${MH_CHAT_ID:-}               # id do grupo (opcional; senão o /start registra)
     volumes:
       - mundo_dados:/dados            # vídeos gerados
     ports:
