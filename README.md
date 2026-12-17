@@ -24,6 +24,16 @@ exemplos/         roteiro de exemplo + narração de teste
 4. **Deploy**. A primeira vez demora de 5 a 15 min (instala tudo e baixa o Whisper).
 5. Teste no navegador: `http://IP_DA_VPS:8090/saude` → `{"fila":0,"ok":true}`.
 
+## Bot do Telegram (dentro do motor)
+Variáveis de ambiente no projeto do Docker Manager:
+- `MH_TOKEN` — senha da API do motor
+- `MH_TELEGRAM_TOKEN` — token do bot (do @BotFather)
+- `OPENAI_API_KEY` — chave da OpenAI (a IA que escreve os roteiros)
+- `MH_MODELO` (opcional) — modelo da OpenAI, padrão `gpt-4o`
+
+No grupo do Telegram: envie `/start` uma vez (o bot passa a responder só nesse grupo), depois use `/tema`, `/status` e `/ajuda`.
+As histórias ficam salvas em `/dados/historias/` (volume do Docker).
+
 ## Testar
 ```bash
 TOKEN=sua-senha
