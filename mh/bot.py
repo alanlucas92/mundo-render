@@ -54,7 +54,7 @@ def esc(s): return html.escape(str(s), quote=False)
 
 # ------------------------------------------------------------------ IA (OpenAI)
 def ia(sistema, usuario, max_tokens=16000):
-    corpo = {"model": MODELO, "response_format": {"type": "json_object"}, "max_tokens": max_tokens, "temperature": 0.9,
+    corpo = {"model": MODELO, "response_format": {"type": "json_object"}, "max_tokens": max_tokens, "temperature": 0.8,
              "messages": [{"role": "system", "content": sistema}, {"role": "user", "content": usuario}]}
     req = urllib.request.Request("https://api.openai.com/v1/chat/completions", data=json.dumps(corpo).encode(),
                                  headers={"Content-Type": "application/json", "Authorization": f"Bearer {OPENAI_KEY}"})
@@ -89,7 +89,8 @@ def temas_usados(): return [h["historia"].get("titulo_pt", "") for h in hist_tod
 def sugerir_temas(chat):
     msg(chat, "💡 Pensando em 3 temas inéditos...")
     r = ia("Você cria ideias de histórias virais no formato 'E se...?' para o canal de animação Mundo Hipotético. "
-           "As histórias são contadas em 3 partes com suspense e reviravolta. Evite política, religião, violência explícita, marcas e pessoas reais. "
+           "As histórias são contadas em 3 partes com suspense e reviravolta, sempre em segunda pessoa (o espectador é o protagonista). "
+           "Cada título começa com 'E se você...' e traz uma situação concreta e impossível de ignorar. Evite política, religião, violência explícita, marcas e pessoas reais. "
            'Responda em JSON: {"temas":[{"titulo":"E se ...?","gancho":"1 frase que mostra a reviravolta"}]} com exatamente 3 temas bem diferentes entre si.',
            "Temas já usados (não repita nem faça parecido):\n" + ("\n".join(temas_usados()) or "(nenhum)"), 800)
     temas = r.get("temas", [])[:3]
@@ -97,16 +98,58 @@ def sugerir_temas(chat):
     botoes = [[{"text": f"✅ Tema {i+1}", "callback_data": f"tema|{i}"} for i in range(len(temas))], [{"text": "🔄 Outros temas", "callback_data": "novos"}]]
     msg(chat, txt, botoes)
 
+PLANO_SISTEMA = ("Você é o roteirista-chefe do canal de animação Mundo Hipotético (histórias virais 'E se...?' em 3 partes, narradas em segunda pessoa, "
+    "com o espectador como protagonista). Planeje a história com tensão crescente, uma reviravolta forte em cada parte e um final surpreendente. "
+    "Seja concreto (números, horários, lugares, consequências). Responda em JSON:\n"
+    '{"historia":{"titulo_pt":"E se você...?","titulo_en":"What if you...?","tema":"...","categoria":"...","resumo":"4 frases com a história completa",'
+    '"personagens":"...","cenarios":"..."},"humor":"suspense|misterio|epico|alegre|triste",'
+    '"elenco":{"nome":{"seed":123,"feminino":false,"idade":"adulto","roupa":"camiseta","cabelo":"curto"}},'
+    '"partes":[{"parte":1,"resumo":"o que acontece (5-7 frases, com detalhes concretos)","reviravolta":"...","gancho_final":"última fala de suspense",'
+    '"cta_pt":"...","capa":"ATÉ 4 PALAVRAS","descricao_pt":"legenda do post + 5 hashtags","descricao_en":"post caption + 5 hashtags"}]}')
+
+def _escrever_parte(plano, i, anteriores):
+    hid = plano["historia"]["id"]; p = plano["partes"][i]
+    contexto = {"historia": plano["historia"], "humor": plano.get("humor", "suspense"), "elenco": plano.get("elenco", {}), "partes_planejadas": plano["partes"]}
+    pedido = (f"Escreva o ROTEIRO da PARTE {i+1} de 3 (id {hid}, idioma pt) seguindo este plano:\n{json.dumps(contexto, ensure_ascii=False)}\n\n"
+              + (f"Falas das partes anteriores (continue a partir daqui, sem repetir):\n{anteriores}\n\n" if anteriores else "")
+              + f"Use exatamente este elenco no campo elenco. A capa desta parte é: \"{p.get('capa','')}\". "
+              "OBRIGATÓRIO: 24 a 30 falas no total, 7 a 14 palavras cada, de 6 a 10 cenas. A última cena traz o gancho e o CTA. "
+              "Responda SOMENTE com o ROTEIRO em JSON.")
+    rot = ia(_prompt_roteirista(), pedido)
+    rot = _garantir_tamanho(rot, hid, i + 1, "pt")
+    return rot
+
+def _garantir_tamanho(rot, hid, parte, lang):
+    """corrige e, se a narração estiver curta (< 61 s), pede para a IA aumentar (até 2 tentativas)"""
+    rot.update({"id": hid, "parte": parte, "total": 3, "idioma": lang}); rot, _ = corrigir_roteiro(rot)
+    for _ in range(2):
+        n = palavras(rot)
+        if n >= MIN_PALAVRAS + 10: break
+        try:
+            novo = ia(_prompt_roteirista(), f"Este ROTEIRO tem só {n} palavras de narração e precisa ter entre 190 e 230. Acrescente falas e cenas "
+                      "(detalhes concretos, mais tensão), mantendo a mesma trama, o mesmo elenco e o mesmo final. Cada fala com 7 a 14 palavras. "
+                      "Responda SOMENTE com o ROTEIRO completo em JSON.\n\n" + json.dumps(rot, ensure_ascii=False))
+            novo.update({"id": hid, "parte": parte, "total": 3, "idioma": lang}); novo, _ = corrigir_roteiro(novo)
+            if palavras(novo) > n: rot = novo
+        except Exception: break
+    return rot
+
 def escrever_historia(chat, tema_txt):
     hid = proximo_id()
-    msg(chat, f"✍️ Escrevendo <b>{hid}</b>: {esc(tema_txt)}\nIsso leva uns 2 minutos...")
-    pedido = (f"ID da história: {hid}\nTema escolhido: {tema_txt}\nTemas já usados: {', '.join(temas_usados()) or '(nenhum)'}\n\n"
-              "Escreva a história completa. Nesta etapa gere SOMENTE a versão em português: em cada parte preencha o campo \"pt\" com o ROTEIRO e NÃO inclua o campo \"en\".")
-    h = ia(_prompt_roteirista(), pedido)
-    h.setdefault("historia", {})["id"] = hid
-    _normalizar(h)
-    _alongar_curtas(h)
-    h["status"] = "em_aprovacao"; hist_salvar(h)
+    msg(chat, f"✍️ Escrevendo <b>{hid}</b>: {esc(tema_txt)}\nPrimeiro o plano, depois cada parte. Leva uns 3 minutos...")
+    plano = ia(PLANO_SISTEMA, f"Tema escolhido: {tema_txt}\nTemas já usados (não repita): {', '.join(temas_usados()) or '(nenhum)'}", 4000)
+    plano.setdefault("historia", {})["id"] = hid
+    plano["partes"] = (plano.get("partes") or [])[:3]
+    while len(plano["partes"]) < 3: plano["partes"].append({"parte": len(plano["partes"]) + 1, "resumo": "continuação"})
+    partes, anteriores = [], ""
+    for i in range(3):
+        rot = _escrever_parte(plano, i, anteriores)
+        anteriores += f"\n[Parte {i+1}] " + " / ".join(f["texto"] for c in rot.get("cenas", []) for f in c["falas"])
+        pl = plano["partes"][i]
+        partes.append({"parte": i + 1, "resumo": pl.get("resumo", ""), "gancho_final": pl.get("gancho_final", ""), "cta_pt": pl.get("cta_pt", ""),
+                       "descricao_pt": pl.get("descricao_pt", ""), "descricao_en": pl.get("descricao_en", ""), "pt": rot})
+    h = {"historia": plano["historia"], "plano": plano, "partes": partes, "status": "em_aprovacao"}
+    hist_salvar(h)
     mostrar_historia(chat, h)
 
 def _normalizar(h):
@@ -119,17 +162,8 @@ def _normalizar(h):
     h["partes"] = h.get("partes", [])[:3]
 
 def _alongar_curtas(h):
-    """se alguma parte ficou curta (< 61 s), pede para a IA aumentar (1 tentativa)"""
     for p in h["partes"]:
-        n = palavras(p.get("pt", {}))
-        if n < MIN_PALAVRAS:
-            try:
-                novo = ia(_prompt_roteirista(), f"Este ROTEIRO tem {n} palavras de narração; precisa ter entre 185 e 215. "
-                          "Aumente a história (mais falas e cenas, mesma trama e mesmo final), mantendo o formato. Responda SOMENTE com o ROTEIRO em JSON.\n\n"
-                          + json.dumps(p["pt"], ensure_ascii=False))
-                novo.update({"id": h["historia"]["id"], "parte": p["parte"], "total": 3, "idioma": "pt"})
-                p["pt"], _ = corrigir_roteiro(novo)
-            except Exception: pass
+        if isinstance(p.get("pt"), dict): p["pt"] = _garantir_tamanho(p["pt"], h["historia"]["id"], p["parte"], "pt")
 
 def texto_falas(rot):
     return "\n".join(f"{i}. {esc(f['texto'])}" for i, f in enumerate((f for c in rot.get("cenas", []) for f in c["falas"]), 1))
@@ -153,6 +187,7 @@ def ajustar(chat, hid, instrucao):
     novo = ia(_prompt_roteirista(), f"Aqui está a história atual em JSON. Aplique este ajuste pedido pelo dono do canal: \"{instrucao}\"\n"
               "Mantenha o mesmo formato (somente a versão pt). Responda com o JSON completo da história.\n\n" + json.dumps(atual, ensure_ascii=False))
     novo.setdefault("historia", {})["id"] = hid
+    if "plano" in h: novo["plano"] = h["plano"]
     _normalizar(novo); _alongar_curtas(novo); novo["status"] = "em_aprovacao"; hist_salvar(novo)
     mostrar_historia(chat, novo)
 
@@ -164,8 +199,7 @@ def aprovar(chat, hid):
             en = ia(_prompt_roteirista(), "Adapte este ROTEIRO para o público americano (inglês natural, não tradução literal). Mantenha exatamente a mesma estrutura "
                     "de cenas, atores, objetos e efeitos; troque só os textos (falas, legendas, amarelo/vermelho, títulos, capa com no máximo 4 palavras, balões). "
                     "O campo idioma deve ser \"en\". Mantenha entre 185 e 215 palavras de narração. Responda SOMENTE com o ROTEIRO em JSON.\n\n" + json.dumps(p["pt"], ensure_ascii=False))
-            en.update({"id": hid, "parte": p["parte"], "total": 3, "idioma": "en"})
-            p["en"], _ = corrigir_roteiro(en)
+            p["en"] = _garantir_tamanho(en, hid, p["parte"], "en")
         except Exception as e:
             msg(chat, f"⚠️ Não consegui gerar o inglês da parte {p['parte']}: {esc(e)}")
     h["status"] = "aprovada"; hist_salvar(h)

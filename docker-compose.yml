@@ -2,7 +2,7 @@
 services:
   mundo-render:
     build: .
-    image: mundo-render:v6          # mude este número a cada atualização: força a Hostinger a reconstruir com o código novo
+    image: mundo-render:v7          # mude este número a cada atualização: força a Hostinger a reconstruir com o código novo
     container_name: mundo-render
     restart: unless-stopped
     environment:

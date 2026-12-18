@@ -11,7 +11,7 @@ from mh import bot
 
 PASTA = os.environ.get("MH_PASTA", "/dados/jobs"); TOKEN = os.environ.get("MH_TOKEN", "")
 os.makedirs(PASTA, exist_ok=True)
-VERSAO = "v6"
+VERSAO = "v7"
 app = Flask(__name__); fila = queue.Queue(); JOBS = {}
 
 def _auth():
