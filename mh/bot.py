@@ -6,11 +6,11 @@
 #   [Aprovar]        -> IA adapta para EN e o bot manda 6 pedidos de áudio (Parte 1..3, PT e EN)
 #   responder um pedido com o ÁUDIO -> motor renderiza -> vídeo + capa voltam no grupo
 # Variáveis de ambiente: MH_TELEGRAM_TOKEN, OPENAI_API_KEY, (opcional) MH_CHAT_ID, MH_MODELO
-import html, json, os, re, threading, time, traceback, urllib.request, urllib.parse, uuid
+import html, json, os, re, threading, time, traceback, urllib.request, urllib.parse, urllib.error, uuid
 from .validar import corrigir_roteiro, palavras, MIN_PALAVRAS
 
 TOKEN = os.environ.get("MH_TELEGRAM_TOKEN", "")
-OPENAI_KEY = os.environ.get("OPENAI_API_KEY", "")
+OPENAI_KEY = os.environ.get("OPENAI_API_KEY", "").strip()   # strip: evita erro se a chave foi colada com espaço ou quebra de linha
 MODELO = os.environ.get("MH_MODELO", "gpt-4o")
 DADOS = os.environ.get("MH_DADOS", "/dados")
 PASTA_HIST = os.path.join(DADOS, "historias")
@@ -58,8 +58,41 @@ def ia(sistema, usuario, max_tokens=16000):
              "messages": [{"role": "system", "content": sistema}, {"role": "user", "content": usuario}]}
     req = urllib.request.Request("https://api.openai.com/v1/chat/completions", data=json.dumps(corpo).encode(),
                                  headers={"Content-Type": "application/json", "Authorization": f"Bearer {OPENAI_KEY}"})
-    with urllib.request.urlopen(req, timeout=600) as r: resp = json.loads(r.read())
+    # tenta até 4 vezes: quedas de conexão com a OpenAI costumam ser passageiras
+    for tentativa in range(4):
+        try:
+            with urllib.request.urlopen(req, timeout=600) as r: resp = json.loads(r.read()); break
+        except urllib.error.HTTPError as e:
+            corpo_erro = e.read().decode("utf-8", "ignore")[:300]
+            if e.code in (429, 500, 502, 503, 504) and tentativa < 3: time.sleep(5 * (tentativa + 1)); continue
+            raise RuntimeError(f"OpenAI respondeu {e.code}: {corpo_erro}")
+        except (urllib.error.URLError, ConnectionError, TimeoutError) as e:
+            if tentativa < 3: time.sleep(5 * (tentativa + 1)); continue
+            raise RuntimeError(f"Sem conexão com a OpenAI depois de 4 tentativas ({e}). Mande /diagnostico")
     return json.loads(resp["choices"][0]["message"]["content"])
+
+def diagnostico(chat):
+    # testa cada etapa da conexão com a OpenAI e diz onde falha
+    import socket, ssl
+    linhas = [f"🔖 Versão: <code>{esc(VERSAO)}</code>"]
+    k = OPENAI_KEY or ""
+    linhas.append(f"🔑 Chave: {'configurada' if k else 'FALTANDO'}" + (f" (começa com {esc(k[:7])}…, {len(k)} caracteres"
+                  + (", ⚠️ tem espaço/quebra de linha" if k != k.strip() or any(c.isspace() for c in k) else "") + ")" if k else ""))
+    try:
+        ips = sorted({a[4][0] for a in socket.getaddrinfo("api.openai.com", 443)}); linhas.append(f"🌐 DNS ok: {esc(', '.join(ips[:3]))}")
+    except Exception as e: linhas.append(f"🌐 DNS falhou: {esc(e)}")
+    try:
+        t = time.time(); c = socket.create_connection(("api.openai.com", 443), timeout=10)
+        tl = ssl.create_default_context().wrap_socket(c, server_hostname="api.openai.com"); tl.close()
+        linhas.append(f"🔒 Conexão segura ok ({int((time.time()-t)*1000)} ms)")
+    except Exception as e: linhas.append(f"🔒 Conexão segura falhou: <code>{esc(type(e).__name__)}: {esc(e)}</code>")
+    try:
+        req = urllib.request.Request("https://api.openai.com/v1/models", headers={"Authorization": f"Bearer {k.strip()}"})
+        with urllib.request.urlopen(req, timeout=20) as r: linhas.append(f"🤖 OpenAI respondeu {r.status} — tudo certo")
+    except urllib.error.HTTPError as e:
+        linhas.append(f"🤖 OpenAI respondeu {e.code}: <code>{esc(e.read().decode('utf-8','ignore')[:200])}</code>")
+    except Exception as e: linhas.append(f"🤖 Pedido falhou: <code>{esc(type(e).__name__)}: {esc(e)}</code>")
+    msg(chat, "🩺 <b>Diagnóstico</b>\n" + "\n".join(linhas))
 
 def _prompt_roteirista():
     p = open(os.path.join(RAIZ, "PROMPT_ROTEIRISTA.md"), encoding="utf-8").read()
@@ -246,7 +279,7 @@ def entregar(job_dir, aviso, relatorio=None, erro=None):
     except Exception: pass
 
 # ------------------------------------------------------------------ loop principal
-AJUDA = ("🤖 <b>Mundo Hipotético</b>\n\n/tema — sugerir 3 temas inéditos\n/status — histórias e áudios pendentes\n/atualizar — baixar a versão nova do motor\n/versao — ver a versão em uso\n/ajuda — esta mensagem\n\n"
+AJUDA = ("🤖 <b>Mundo Hipotético</b>\n\n/tema — sugerir 3 temas inéditos\n/status — histórias e áudios pendentes\n/atualizar — baixar a versão nova do motor\n/versao — ver a versão em uso\n/diagnostico — testar a conexão com a IA\n/ajuda — esta mensagem\n\n"
          "Para enviar uma narração, <b>responda</b> a mensagem 🎙️ da parte certa com o áudio.")
 
 def status(chat):
@@ -292,6 +325,7 @@ def tratar(u):
     if cmd in ("/start", "/ajuda", "/help"): msg(chat, AJUDA); return
     if cmd == "/tema": sugerir_temas(chat); return
     if cmd == "/status": status(chat); return
+    if cmd == "/diagnostico": diagnostico(chat); return
     if cmd == "/versao": msg(chat, f"🔖 Versão em uso: <code>{esc(VERSAO)}</code>\n{esc(os.environ.get('MH_COMMIT_MSG',''))}"); return
     if cmd == "/atualizar": atualizar(chat, u["update_id"], forcar="forcar" in txt.lower()); return
     rep = m.get("reply_to_message") or {}
