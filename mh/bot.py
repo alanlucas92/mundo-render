@@ -246,7 +246,7 @@ def entregar(job_dir, aviso, relatorio=None, erro=None):
     except Exception: pass
 
 # ------------------------------------------------------------------ loop principal
-AJUDA = ("🤖 <b>Mundo Hipotético</b>\n\n/tema — sugerir 3 temas inéditos\n/status — histórias e áudios pendentes\n/ajuda — esta mensagem\n\n"
+AJUDA = ("🤖 <b>Mundo Hipotético</b>\n\n/tema — sugerir 3 temas inéditos\n/status — histórias e áudios pendentes\n/atualizar — baixar a versão nova do motor\n/versao — ver a versão em uso\n/ajuda — esta mensagem\n\n"
          "Para enviar uma narração, <b>responda</b> a mensagem 🎙️ da parte certa com o áudio.")
 
 def status(chat):
@@ -292,6 +292,8 @@ def tratar(u):
     if cmd in ("/start", "/ajuda", "/help"): msg(chat, AJUDA); return
     if cmd == "/tema": sugerir_temas(chat); return
     if cmd == "/status": status(chat); return
+    if cmd == "/versao": msg(chat, f"🔖 Versão em uso: <code>{esc(VERSAO)}</code>\n{esc(os.environ.get('MH_COMMIT_MSG',''))}"); return
+    if cmd == "/atualizar": atualizar(chat, u["update_id"], forcar="forcar" in txt.lower()); return
     rep = m.get("reply_to_message") or {}
     rtxt = rep.get("text") or ""
     tag = re.search(r"(MH-\d+)\s*·\s*Parte\s*(\d)/3\s*·\s*\S*\s*(PT|EN)", rtxt)
@@ -324,7 +326,33 @@ def _seguro(u):
         except Exception: pass
         traceback.print_exc()
 
-def iniciar(enfileirar):
-    global ENFILEIRAR
-    ENFILEIRAR = enfileirar
-    if TOKEN: threading.Thread(target=loop, daemon=True).start()
+def atualizar(chat, update_id, forcar=False):
+    # reinicia o servidor; o iniciar.sh baixa o código novo do GitHub antes de subir de novo
+    if OCUPADO() and not forcar:
+        msg(chat, "⏳ Tem vídeo renderizando agora. Espere terminar ou mande <code>/atualizar forcar</code>."); return
+    cfg = _cfg(); cfg["avisar_atualizacao"] = {"chat": chat, "de": VERSAO}; _salvar_cfg(cfg)
+    msg(chat, f"🔄 Atualizando (versão atual <code>{esc(VERSAO)}</code>)... volto em ~30 segundos.")
+    tg("getUpdates", offset=update_id + 1, timeout=0)   # marca o /atualizar como lido (senão repetiria em loop)
+    time.sleep(1)
+    import signal
+    os.kill(os.getppid(), signal.SIGTERM)                 # encerra o gunicorn; o iniciar.sh atualiza e sobe de novo
+
+def _avisar_atualizado():
+    cfg = _cfg(); a = cfg.pop("avisar_atualizacao", None)
+    if not a: return
+    _salvar_cfg(cfg)
+    if a.get("de") == VERSAO: texto = f"✅ Reiniciado. Já estava na versão mais nova (<code>{esc(VERSAO)}</code>)."
+    else: texto = f"✅ Atualizado: <code>{esc(a.get('de'))}</code> → <code>{esc(VERSAO)}</code>\n{esc(os.environ.get('MH_COMMIT_MSG',''))}"
+    try: msg(a["chat"], texto)
+    except Exception: traceback.print_exc()
+
+OCUPADO = lambda: False
+VERSAO = "?"
+
+def iniciar(enfileirar, ocupado=None, versao="?"):
+    global ENFILEIRAR, OCUPADO, VERSAO
+    ENFILEIRAR = enfileirar; VERSAO = versao
+    if ocupado: OCUPADO = ocupado
+    if TOKEN:
+        threading.Thread(target=_avisar_atualizado, daemon=True).start()
+        threading.Thread(target=loop, daemon=True).start()

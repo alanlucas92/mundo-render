@@ -2,8 +2,7 @@
 services:
   mundo-render:
     build: .
-    image: mundo-render:v8          # mude este número a cada atualização: força a Hostinger a reconstruir com o código novo
-    container_name: mundo-render
+    # o código se atualiza sozinho pelo GitHub (comando /atualizar no Telegram): não precisa recriar o projeto
     restart: unless-stopped
     environment:
       - MH_TOKEN=${MH_TOKEN}          # senha da API (defina nas variáveis de ambiente do projeto)
@@ -11,7 +10,7 @@ services:
       - MH_TELEGRAM_TOKEN=${MH_TELEGRAM_TOKEN}   # token do bot do Telegram
       - OPENAI_API_KEY=${OPENAI_API_KEY}         # chave da OpenAI (roteiros)
     volumes:
-      - mundo_dados:/dados            # vídeos gerados
+      - mundo_dados:/dados            # vídeos gerados + código atualizado
     ports:
       - "8090:8090"                   # n8n chama http://IP_DA_VPS:8090 (protegido pela senha MH_TOKEN)
     deploy:

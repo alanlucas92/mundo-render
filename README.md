@@ -63,3 +63,12 @@ Substitua os arquivos na pasta e rode de novo `docker compose up -d --build`.
 - Novo objeto: crie em `mh/objetos.py` com `@obj("nome")`.
 - Depois rode `python gerar_catalogo_json.py` para a IA passar a usar.
 - Ver tudo: `python catalogo.py` gera o PDF do catálogo em `out/`.
+
+## Como atualizar (a partir da v9)
+Não precisa mais apagar/recriar o projeto na Hostinger.
+1. O código novo é publicado no GitHub.
+2. No grupo do Telegram, mande `/atualizar`.
+3. O motor reinicia, baixa a versão nova e avisa "✅ Atualizado". `/versao` mostra a versão em uso.
+- Se tiver vídeo renderizando, ele espera (ou use `/atualizar forcar`).
+- Se a versão nova tiver erro, ele mantém a anterior sozinho.
+- Só é preciso recriar o projeto na Hostinger se mudar o `Dockerfile` (programas do sistema) — raro.

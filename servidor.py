@@ -11,7 +11,7 @@ from mh import bot
 
 PASTA = os.environ.get("MH_PASTA", "/dados/jobs"); TOKEN = os.environ.get("MH_TOKEN", "")
 os.makedirs(PASTA, exist_ok=True)
-VERSAO = "v8"
+VERSAO = os.environ.get("MH_COMMIT", "v9")   # código do commit do GitHub em uso
 app = Flask(__name__); fila = queue.Queue(); JOBS = {}
 
 def _auth():
@@ -83,6 +83,6 @@ def enfileirar(roteiro, caminho_audio, aviso=None):
 def saude(): return jsonify(ok=True, fila=fila.qsize(), versao=VERSAO, bot=bool(bot.TOKEN), ia=bool(bot.OPENAI_KEY))
 
 threading.Thread(target=trabalhador, daemon=True).start()
-bot.iniciar(enfileirar)   # liga o bot do Telegram se MH_TELEGRAM_TOKEN estiver configurado
+bot.iniciar(enfileirar, ocupado=lambda: fila.unfinished_tasks > 0, versao=VERSAO)   # liga o bot do Telegram se MH_TELEGRAM_TOKEN estiver configurado
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", "8090")))
