@@ -100,11 +100,14 @@ def sugerir_temas(chat):
 
 PLANO_SISTEMA = ("Você é o roteirista-chefe do canal de animação Mundo Hipotético (histórias virais 'E se...?' em 3 partes, narradas em segunda pessoa, "
     "com o espectador como protagonista). Planeje a história com tensão crescente, uma reviravolta forte em cada parte e um final surpreendente. "
+    "OBRIGATÓRIO: um PLOT TWIST final na parte 3 que muda o sentido de tudo (o espectador descobre que algo que parecia normal era a chave), "
+    "preparado por 2 ou 3 PISTAS sutis espalhadas nas partes 1 e 2 (detalhes que passam despercebidos na primeira vez). "
+    "O twist precisa ser surpreendente mas lógico, nunca 'era tudo um sonho'. "
     "Seja concreto (números, horários, lugares, consequências). Responda em JSON:\n"
     '{"historia":{"titulo_pt":"E se você...?","titulo_en":"What if you...?","tema":"...","categoria":"...","resumo":"4 frases com a história completa",'
-    '"personagens":"...","cenarios":"..."},"humor":"suspense|misterio|epico|alegre|triste",'
+    '"personagens":"...","cenarios":"...","plot_twist":"a virada final em 1-2 frases","pistas":["pista 1 (parte 1)","pista 2 (parte 2)"]},"humor":"suspense|misterio|epico|alegre|triste",'
     '"elenco":{"nome":{"seed":123,"feminino":false,"idade":"adulto","roupa":"camiseta","cabelo":"curto"}},'
-    '"partes":[{"parte":1,"resumo":"o que acontece (5-7 frases, com detalhes concretos)","reviravolta":"...","gancho_final":"última fala de suspense",'
+    '"partes":[{"parte":1,"resumo":"o que acontece (5-7 frases, com detalhes concretos)","reviravolta":"...","pistas_nesta_parte":["..."],"gancho_final":"última fala de suspense",'
     '"cta_pt":"...","capa":"ATÉ 4 PALAVRAS","descricao_pt":"legenda do post + 5 hashtags","descricao_en":"post caption + 5 hashtags"}]}')
 
 def _escrever_parte(plano, i, anteriores):
@@ -112,6 +115,8 @@ def _escrever_parte(plano, i, anteriores):
     contexto = {"historia": plano["historia"], "humor": plano.get("humor", "suspense"), "elenco": plano.get("elenco", {}), "partes_planejadas": plano["partes"]}
     pedido = (f"Escreva o ROTEIRO da PARTE {i+1} de 3 (id {hid}, idioma pt) seguindo este plano:\n{json.dumps(contexto, ensure_ascii=False)}\n\n"
               + (f"Falas das partes anteriores (continue a partir daqui, sem repetir):\n{anteriores}\n\n" if anteriores else "")
+              + ("Inclua nas falas, de forma sutil e natural, as pistas_nesta_parte do plano (sem entregar o twist). " if i < 2 else
+                 "Esta é a parte final: construa até o PLOT TWIST do plano e revele-o nas últimas 4-6 falas, relembrando rapidamente as pistas para o espectador ligar os pontos. ")
               + f"Use exatamente este elenco no campo elenco. A capa desta parte é: \"{p.get('capa','')}\". "
               "OBRIGATÓRIO: 24 a 30 falas no total, 7 a 14 palavras cada, de 6 a 10 cenas. A última cena traz o gancho e o CTA. "
               "Responda SOMENTE com o ROTEIRO em JSON.")
@@ -170,7 +175,8 @@ def texto_falas(rot):
 
 def mostrar_historia(chat, h):
     hi = h["historia"]
-    msg(chat, f"📚 <b>{esc(hi['id'])} · {esc(hi.get('titulo_pt',''))}</b>\n{esc(hi.get('resumo',''))}")
+    twist = f"\n\n🌀 <b>Plot twist:</b> <tg-spoiler>{esc(hi['plot_twist'])}</tg-spoiler>" if hi.get("plot_twist") else ""
+    msg(chat, f"📚 <b>{esc(hi['id'])} · {esc(hi.get('titulo_pt',''))}</b>\n{esc(hi.get('resumo',''))}{twist}")
     for p in h["partes"]:
         r = p["pt"]; n = palavras(r); seg = round(n / 2.7)
         alerta = "" if n >= MIN_PALAVRAS else "\n⚠️ <b>Curta demais para monetizar</b>"
